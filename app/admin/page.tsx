@@ -22,9 +22,10 @@ interface BlogPost {
 export default function AdminDashboard() {
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const [isCheckingAuth, setIsCheckingAuth] = useState(true)
-  const [isRequestingLogin, setIsRequestingLogin] = useState(false)
+  const [isSigningIn, setIsSigningIn] = useState(false)
   const [loginMessage, setLoginMessage] = useState('')
   const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [adminEmail, setAdminEmail] = useState('')
   const [posts, setPosts] = useState<BlogPost[]>([])
   const [isEditing, setIsEditing] = useState(false)
@@ -70,7 +71,7 @@ export default function AdminDashboard() {
 
     const restoreAdminSession = async () => {
       if (new URLSearchParams(window.location.search).get('auth') === 'failed') {
-        setLoginMessage('That sign-in link could not be verified. Request a new link and try again.')
+        setLoginMessage('That sign-in link is no longer available. Sign in with your password instead.')
       }
 
       try {
@@ -99,23 +100,29 @@ export default function AdminDashboard() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault()
-    setIsRequestingLogin(true)
+    setIsSigningIn(true)
     setLoginMessage('')
 
     try {
       const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email })
+        body: JSON.stringify({ email, password })
       })
       const data = await res.json()
-      setLoginMessage(res.ok
-        ? data.message || 'If this address is authorized, a sign-in link is on its way.'
-        : data.error || 'Could not request a sign-in link. Please try again.')
+
+      if (!res.ok || !data.success) {
+        setLoginMessage(data.error || 'Unable to sign in. Please try again.')
+        return
+      }
+
+      setIsAuthenticated(true)
+      setAdminEmail(data.email || email.trim().toLowerCase())
+      setPassword('')
     } catch {
-      setLoginMessage('Could not request a sign-in link. Please try again.')
+      setLoginMessage('Unable to sign in. Please try again.')
     } finally {
-      setIsRequestingLogin(false)
+      setIsSigningIn(false)
     }
   }
 
@@ -126,6 +133,7 @@ export default function AdminDashboard() {
       setIsAuthenticated(false)
       setAdminEmail('')
       setEmail('')
+      setPassword('')
       setPosts([])
       setLoginMessage('')
     }
@@ -233,7 +241,7 @@ export default function AdminDashboard() {
         <div className="w-full max-w-md">
           <div className="text-center mb-8">
             <h1 className="text-[2rem] font-semibold mb-2" style={{ color: '#E8E3D8' }}>Admin Dashboard</h1>
-            <p style={{ color: '#6B6860' }}>We&apos;ll email you a secure sign-in link.</p>
+            <p style={{ color: '#6B6860' }}>Sign in with your authorized email and password.</p>
           </div>
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
@@ -243,7 +251,7 @@ export default function AdminDashboard() {
               <input
                 id="admin-email"
                 type="email"
-                autoComplete="email"
+                autoComplete="username"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="Enter your email"
@@ -251,9 +259,24 @@ export default function AdminDashboard() {
                 required
               />
             </div>
+            <div>
+              <label htmlFor="admin-password" className="block text-[0.72rem] font-bold uppercase tracking-[0.08em] mb-2" style={{ color: '#6B6860' }}>
+                Password
+              </label>
+              <input
+                id="admin-password"
+                type="password"
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="form-input"
+                required
+              />
+            </div>
             {loginMessage && <p className="text-sm" role="status" aria-live="polite" style={{ color: '#B8B2A8' }}>{loginMessage}</p>}
-            <button type="submit" className="btn-primary w-full py-3 disabled:opacity-50" disabled={isRequestingLogin}>
-              {isRequestingLogin ? 'Sending link…' : 'Email me a sign-in link'}
+            <button type="submit" className="btn-primary w-full py-3 disabled:opacity-50" disabled={isSigningIn}>
+              {isSigningIn ? 'Signing in…' : 'Access Dashboard'}
             </button>
           </form>
         </div>
