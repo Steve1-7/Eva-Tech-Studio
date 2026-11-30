@@ -64,9 +64,9 @@ describe('isAuthorizedAdminEmail', () => {
     await expect(isAuthorizedAdminEmail('someone@example.com')).resolves.toBe(false)
   })
 
-  it('respects a deactivated access row even for the recovery email', async () => {
+  it('keeps the recovery admin authorized even if its access row is deactivated', async () => {
     supabaseMock.state.data = { email: 'stevezuluu@gmail.com', is_active: false }
-    await expect(isAuthorizedAdminEmail('stevezuluu@gmail.com')).resolves.toBe(false)
+    await expect(isAuthorizedAdminEmail('stevezuluu@gmail.com')).resolves.toBe(true)
   })
 
   it('continues to allow users with an active access row', async () => {

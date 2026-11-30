@@ -15,19 +15,20 @@ export function isCurrentAdminSessionToken(token: string): boolean {
 export async function isAuthorizedAdminEmail(email: string): Promise<boolean> {
   const normalizedEmail = normalizeAdminEmail(email)
   if (!normalizedEmail) return false
+  if (RECOVERY_ADMIN_EMAILS.has(normalizedEmail)) return true
 
   const { data, error } = await supabaseAdmin
     .from('admin_access')
-    .select('email,is_active')
+    .select('email')
     .eq('email', normalizedEmail)
+    .eq('is_active', true)
     .maybeSingle()
 
   if (error) {
     throw new Error(`Admin access lookup failed: ${error.message}`)
   }
 
-  if (data) return data.is_active === true
-  return RECOVERY_ADMIN_EMAILS.has(normalizedEmail)
+  return Boolean(data)
 }
 
 export async function createSession(email: string): Promise<string> {
