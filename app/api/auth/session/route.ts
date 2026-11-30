@@ -54,7 +54,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error('[AUTH] Verified sign-in session creation failed', error)
-    return NextResponse.json({ error: 'Could not complete sign-in. Please request a new link.' }, { status: 503 })
+    return NextResponse.json({ error: 'Could not complete sign-in. Please try again.' }, { status: 503 })
   }
 }
 
