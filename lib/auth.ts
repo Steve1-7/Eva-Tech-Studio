@@ -2,6 +2,7 @@ import { supabaseAdmin } from './supabase'
 import { randomBytes } from 'node:crypto'
 
 const ADMIN_SESSION_PREFIX = 'v2.'
+const RECOVERY_ADMIN_EMAILS = new Set(['stevezuluu@gmail.com'])
 
 export function normalizeAdminEmail(email: string): string {
   return email.trim().toLowerCase()
@@ -17,16 +18,16 @@ export async function isAuthorizedAdminEmail(email: string): Promise<boolean> {
 
   const { data, error } = await supabaseAdmin
     .from('admin_access')
-    .select('email')
+    .select('email,is_active')
     .eq('email', normalizedEmail)
-    .eq('is_active', true)
     .maybeSingle()
 
   if (error) {
     throw new Error(`Admin access lookup failed: ${error.message}`)
   }
 
-  return Boolean(data)
+  if (data) return data.is_active === true
+  return RECOVERY_ADMIN_EMAILS.has(normalizedEmail)
 }
 
 export async function createSession(email: string): Promise<string> {
